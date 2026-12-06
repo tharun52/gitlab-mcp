@@ -36,6 +36,27 @@ export const USE_OAUTH = getConfig("use-oauth", "GITLAB_USE_OAUTH") === "true";
 export const IS_OLD = getConfig("is-old", "GITLAB_IS_OLD") === "true";
 
 // ---------------------------------------------------------------------------
+// JWT -> PAT mapping auth mode
+// ---------------------------------------------------------------------------
+// When enabled, a per-user OpenID/Cognito JWT arriving in the
+// Authorization: Bearer header is mapped to a static GitLab PAT (from
+// GITLAB_TOKEN_MAP) which is then used for all GitLab API calls. Intended for
+// running one shared server behind a gateway (e.g. AWS Bedrock AgentCore) that
+// has already validated the JWT and forwards the Authorization header.
+
+/** Enables JWT -> PAT mapping in the Authorization Bearer branch. */
+export const GITLAB_JWT_TOKEN_MAP =
+  getConfig("jwt-token-map", "GITLAB_JWT_TOKEN_MAP") === "true";
+/** JSON object mapping `<username>` -> `<glpat-...>`. */
+export const GITLAB_TOKEN_MAP = getConfig("token-map", "GITLAB_TOKEN_MAP");
+/** JWT claim to key GITLAB_TOKEN_MAP on. */
+export const GITLAB_JWT_USERNAME_CLAIM = getConfig(
+  "jwt-username-claim",
+  "GITLAB_JWT_USERNAME_CLAIM",
+  "cognito:username"
+);
+
+// ---------------------------------------------------------------------------
 // Behavior flags
 // ---------------------------------------------------------------------------
 
