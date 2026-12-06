@@ -5,6 +5,8 @@ import {
   ENABLE_DYNAMIC_API_URL,
   GITLAB_AUTH_COOKIE_PATH,
   GITLAB_ALLOW_UNAUTHENTICATED_TOOL_DISCOVERY,
+  GITLAB_JWT_TOKEN_MAP,
+  GITLAB_TOKEN_MAP,
   GITLAB_CA_CERT_PATH,
   GITLAB_JOB_TOKEN,
   GITLAB_MCP_OAUTH,
@@ -195,6 +197,7 @@ import { z } from "zod";
 
 import { initializeOAuthClient, GitLabOAuth } from "./oauth.js";
 import { createGitLabOAuthProvider } from "./oauth-proxy.js";
+import { mapJwtToPat } from "./jwt-token-map.js";
 import { mcpAuthRouter } from "@modelcontextprotocol/sdk/server/auth/router.js";
 import { ipKeyGenerator } from "express-rate-limit";
 import { normalizeProxyClientIpForRateLimit } from "./utils/proxy-client-ip.js";
@@ -12533,6 +12536,32 @@ async function startStreamableHTTPServer(): Promise<void> {
       if (match) {
         token = match[1].trim();
         header = "Authorization";
+
+        // JWT -> PAT mapping: when enabled, treat the bearer value as a
+        // per-user JWT (already validated by the upstream gateway) and swap it
+        // for the mapped GitLab PAT so all downstream calls use a real token.
+        // A miss leaves token = null → request is treated as unauthenticated.
+        //
+        // GITLAB_TOKEN_MAP is optional: if it isn't set, skip the JWT logic
+        // entirely and fall back to the server's static
+        // GITLAB_PERSONAL_ACCESS_TOKEN (behaves like a single-token server).
+        if (GITLAB_JWT_TOKEN_MAP) {
+          if (!GITLAB_TOKEN_MAP) {
+            if (GITLAB_PERSONAL_ACCESS_TOKEN) {
+              token = GITLAB_PERSONAL_ACCESS_TOKEN;
+              header = "Private-Token";
+            }
+          } else {
+            const mappedPat = mapJwtToPat(token);
+            if (mappedPat) {
+              token = mappedPat;
+              header = "Private-Token";
+            } else {
+              token = null;
+              header = null;
+            }
+          }
+        }
       }
     }
 
