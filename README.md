@@ -264,6 +264,11 @@ For multi-user or multi-tenant deployments where each caller provides their own
 GitLab token in the HTTP request header. No OAuth flow — the MCP server forwards
 the token to GitLab on behalf of the caller.
 
+> **Behind a JWT gateway (e.g. AWS Bedrock AgentCore / Cognito)?** See
+> [Multi-User Support (JWT → PAT mapping)](./MULTI_USER.md) to map a per-user
+> JWT to a GitLab PAT via a static token map — a single shared server that acts
+> as a different GitLab user per request.
+
 **Header priority**: `Private-Token` > `JOB-TOKEN` > `Authorization: Bearer`
 
 | Environment Variable     | Required | Description                                                |
